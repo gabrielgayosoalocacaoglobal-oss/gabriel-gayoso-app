@@ -24,10 +24,10 @@ let r = null;
 for (let i = 0; i < 45 && !saiu; i++) {
   await espera(2000);
   r = await ler().catch(() => null);
-  if (r?.texto?.trim().length > 40) break;
+  if (/Gabriel Gayoso/.test(r?.texto ?? "")) break;
 }
 p.kill();
-if (saiu || !r || r.texto.trim().length <= 40) throw new Error(`O programa não abriu direito. Fechou sozinho: ${saiu}. Tela: ${JSON.stringify(r)}`);
+if (saiu || !r || !/Gabriel Gayoso/.test(r.texto)) throw new Error(`O programa não abriu direito. Fechou sozinho: ${saiu}. Tela: ${JSON.stringify(r)}`);
 if (/tela falhou|algo deu errado|application error/i.test(r.texto)) throw new Error("O programa abriu com erro: " + r.texto.slice(0, 300));
 console.log("Abriu em", r.url, "|", r.texto.trim().slice(0, 200).replace(/\n+/g, " | "));
 process.exit(0);
