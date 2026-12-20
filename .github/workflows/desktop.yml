@@ -1,0 +1,44 @@
+name: Programa do computador
+on:
+  push:
+    branches: [desktop]
+permissions:
+  contents: write
+concurrency:
+  group: desktop
+jobs:
+  publicar:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Versão ainda não publicada
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "V=$V" >> "$GITHUB_ENV"
+          if gh release view "v$V" -R "$REPO" >/dev/null 2>&1; then echo "A versão $V já existe."; exit 1; fi
+      - run: npm ci --no-audit --no-fund
+      - name: Gerar o instalador
+        env:
+          GH_TOKEN: ""
+        run: npx electron-builder --win nsis --publish never
+      - name: Testar se abre
+        run: node tools/teste-abrir.mjs
+      - name: Publicar
+        run: |
+          cd dist
+          N="Gabriel-Gayoso-Setup-$V.exe"
+          mv "Gabriel Gayoso Setup $V.exe" "$N"
+          mv "Gabriel Gayoso Setup $V.exe.blockmap" "$N.blockmap"
+          grep -q "path: $N" latest.yml
+          gh release create "v$V" -R "$REPO" --target main --title "$V" --notes "" --draft "$N" "$N.blockmap" latest.yml
+          gh release edit "v$V" -R "$REPO" --draft=false --latest
